@@ -22,3 +22,13 @@ The HTML report uses current Windows fixed-disk data at runtime. It includes vol
 
 ## Validation
 GitHub Actions runs the script on a Windows runner and checks that a report is generated. This does not validate your Jenkins controller, agent permissions, or production alert routing.
+
+## Tests
+The report logic in check_disk.ps1 is covered by Pester tests in tests/check_disk.Tests.ps1, using fake volumes so they do not depend on the host's real disks. They cover the OK path, the below-threshold path (exit code 2, report still written), the no-volumes error, and HTML-encoding of volume names.
+
+From PowerShell 7 on Windows:
+
+```powershell
+Install-Module Pester -MinimumVersion 5.0.0 -Scope CurrentUser
+Invoke-Pester ./tests
+```
