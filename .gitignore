@@ -1,3 +1,6 @@
-# Ignore Jenkins-specific files
+# Jenkins local data
 .jenkins/
 workspace/
+*.log
+# Generated report
+disk_space_report.html

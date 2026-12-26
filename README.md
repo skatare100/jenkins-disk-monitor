@@ -1,35 +1,24 @@
-# Jenkins Disk Space Monitor
+# Jenkins disk space monitor
 
-## Overview
-This project is a Jenkins pipeline that monitors disk space and generates an HTML report with charts. It automates disk space checks and archives reports for easy access.
-
-## Features
-- **Disk Space Check**: Runs a PowerShell script to check available disk space.
-- **HTML Report Generation**: Outputs a formatted report with disk usage details.
-- **Chart Visualization**: Includes visual charts for better representation.
-- **Artifact Archiving**: Saves reports within Jenkins for later review.
+A Jenkins pipeline that measures fixed-disk volumes on a Windows agent, generates a self-contained HTML report, and archives the report with the build.
 
 ## Prerequisites
-- Jenkins installed and configured on Windows.
-- Git installed and initialized in the workspace.
-- PowerShell enabled on the system.
+- Jenkins with Pipeline and PowerShell plugins.
+- A Windows build agent.
+- Git available to Jenkins for checkout.
 
-## Setup Instructions
-1. Clone this repository:
-   ```sh
-   git clone https://github.com/skatare100/jenkins-disk-monitor.git
-   ```
-2. Open Jenkins and create a new pipeline job.
-3. Configure the pipeline to use the provided `Jenkinsfile`.
-4. Run the pipeline to generate disk space reports.
+## Run it
+Create a Pipeline job using Pipeline script from SCM and point it at this repository. Run the job; the DISK_WARNING_PERCENT parameter controls the free-space warning threshold (default 15%). Open the build's archived artifacts and view disk_space_report.html.
 
-## Usage
-- The pipeline runs a disk space check and saves reports in `disk_space_report.html`.
-- Reports are archived in Jenkins and can be accessed from the build history.
-- Future enhancements may include email notifications and log retention.
+The pipeline checks out the repository, runs check_disk.ps1, and archives the generated report. The script returns a non-zero exit code if any fixed disk is below the configured free-space threshold. Jenkins therefore marks the build failed while still archiving the report.
 
-## Contributing
-Feel free to submit issues or pull requests to improve the project!
+## Run locally
+From PowerShell, run: ./check_disk.ps1 -OutputPath ./disk_space_report.html -WarningThresholdPercent 15
 
-## Author
-Sourav Katare
+If no output path is supplied, the script writes to the Jenkins workspace when WORKSPACE is set, or to the current directory otherwise.
+
+## Report
+The HTML report uses current Windows fixed-disk data at runtime. It includes volume, total capacity, free capacity, used percentage, and threshold status. It contains no hardcoded sample disk values and does not depend on an external charting CDN.
+
+## Validation
+GitHub Actions runs the script on a Windows runner and checks that a report is generated. This does not validate your Jenkins controller, agent permissions, or production alert routing.
