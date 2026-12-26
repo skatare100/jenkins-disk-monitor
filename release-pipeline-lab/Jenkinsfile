@@ -58,7 +58,7 @@ pipeline {
                 sh '''
                     . .venv/bin/activate
                     cd release-pipeline-lab
-                    pytest -q --junitxml=../junit-results.xml
+                    python -m pytest -q --junitxml=../junit-results.xml
                 '''
             }
         }
