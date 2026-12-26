@@ -61,6 +61,9 @@ Write-Host "Disk report written to: $OutputPath"
 $lowSpaceVolumes = @($reportRows | Where-Object { $_.FreePercent -lt $WarningThresholdPercent })
 if ($lowSpaceVolumes.Count -gt 0) {
     $affectedDrives = ($lowSpaceVolumes | ForEach-Object { $_.Drive }) -join ", "
-    Write-Error "Free disk space is below $WarningThresholdPercent% on: $affectedDrives"
+    # Write-Error would terminate here under $ErrorActionPreference = "Stop",
+    # so the intended exit code would never be returned. Write to stderr
+    # directly, then exit explicitly.
+    [Console]::Error.WriteLine("Free disk space is below $WarningThresholdPercent% on: $affectedDrives")
     exit 2
 }
