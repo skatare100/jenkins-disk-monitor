@@ -1,0 +1,105 @@
+pipeline {
+    agent { label 'linux-docker' }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    parameters {
+        string(name: 'RELEASE_VERSION', defaultValue: '0.1.0', description: 'Semantic version label for this build.')
+    }
+
+    environment {
+        IMAGE_NAME = 'release-pipeline-demo'
+    }
+
+    stages {
+        stage('Validate release version') {
+            steps {
+                script {
+                    if (!(params.RELEASE_VERSION ==~ /^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$/)) {
+                        error('RELEASE_VERSION must use semantic version format, for example 1.2.3.')
+                    }
+                }
+            }
+        }
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install dependencies') {
+            steps {
+                sh '''
+                    python3 -m venv .venv
+                    . .venv/bin/activate
+                    python -m pip install --upgrade pip
+                    pip install -r release-pipeline-lab/requirements-dev.txt
+                '''
+            }
+        }
+
+        stage('Lint and security checks') {
+            steps {
+                sh '''
+                    . .venv/bin/activate
+                    ruff check release-pipeline-lab
+                    bandit -r release-pipeline-lab/app
+                '''
+            }
+        }
+
+        stage('Unit tests') {
+            steps {
+                sh '''
+                    . .venv/bin/activate
+                    cd release-pipeline-lab
+                    pytest -q --junitxml=../junit-results.xml
+                '''
+            }
+        }
+
+        stage('Build container') {
+            steps {
+                sh '''
+                    docker build -t ${IMAGE_NAME}:${RELEASE_VERSION}-${BUILD_NUMBER} release-pipeline-lab
+                '''
+            }
+        }
+
+        stage('Scan container') {
+            steps {
+                sh '''
+                    trivy image --exit-code 1 --severity HIGH,CRITICAL ${IMAGE_NAME}:${RELEASE_VERSION}-${BUILD_NUMBER}
+                '''
+            }
+        }
+
+        stage('Package release metadata') {
+            steps {
+                sh '''
+                    mkdir -p dist
+                    printf 'service=%s\\nversion=%s\\nbuild=%s\\ncommit=%s\\n' \
+                      "$IMAGE_NAME" "$RELEASE_VERSION" "$BUILD_NUMBER" "$GIT_COMMIT" > dist/release-manifest.txt
+                    tar -czf "dist/${IMAGE_NAME}-${RELEASE_VERSION}-${BUILD_NUMBER}.tar.gz" \
+                      release-pipeline-lab/app release-pipeline-lab/Dockerfile \
+                      release-pipeline-lab/requirements.txt dist/release-manifest.txt
+                '''
+                archiveArtifacts artifacts: 'dist/*, junit-results.xml', fingerprint: true
+            }
+        }
+    }
+
+    post {
+        always {
+            junit allowEmptyResults: true, testResults: 'junit-results.xml'
+        }
+        success {
+            echo 'Build, tests, security checks, container build, and release packaging completed. No registry publish or deployment was performed.'
+        }
+    }
+}

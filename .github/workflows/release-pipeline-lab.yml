@@ -1,0 +1,44 @@
+name: Jenkins Release Pipeline Lab
+
+on:
+  pull_request:
+    paths:
+      - "release-pipeline-lab/**"
+      - ".github/workflows/release-pipeline-lab.yml"
+  push:
+    branches: [main]
+    paths:
+      - "release-pipeline-lab/**"
+      - ".github/workflows/release-pipeline-lab.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-build-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: release-pipeline-lab/requirements-dev.txt
+      - name: Install dependencies
+        run: pip install -r release-pipeline-lab/requirements-dev.txt
+      - name: Ruff
+        run: ruff check release-pipeline-lab
+      - name: Bandit
+        run: bandit -r release-pipeline-lab/app
+      - name: Unit tests
+        working-directory: release-pipeline-lab
+        run: pytest -q
+      - name: Build Docker image
+        run: docker build -t release-pipeline-demo:${{ github.sha }} release-pipeline-lab
+      - name: Scan source configuration
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: release-pipeline-lab
+          exit-code: "1"
+          severity: HIGH,CRITICAL
