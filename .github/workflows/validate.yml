@@ -1,0 +1,20 @@
+name: Validate PowerShell
+on:
+  push:
+    branches: [main, "automation/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  script:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run disk report script
+        shell: pwsh
+        run: |
+          ./check_disk.ps1 -OutputPath "$env:GITHUB_WORKSPACE/disk_space_report.html" -WarningThresholdPercent 1
+          if (-not (Test-Path "$env:GITHUB_WORKSPACE/disk_space_report.html")) { throw "The disk report was not generated." }
+          $report = Get-Content "$env:GITHUB_WORKSPACE/disk_space_report.html" -Raw
+          if ($report -notmatch '<table>' -or $report -notmatch 'Drive') { throw "The report is missing expected table content." }
