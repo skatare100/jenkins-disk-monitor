@@ -32,7 +32,7 @@ jobs:
         run: bandit -r release-pipeline-lab/app
       - name: Unit tests
         working-directory: release-pipeline-lab
-        run: pytest -q
+        run: python -m pytest -q
       - name: Build Docker image
         run: docker build -t release-pipeline-demo:${{ github.sha }} release-pipeline-lab
       - name: Scan source configuration
