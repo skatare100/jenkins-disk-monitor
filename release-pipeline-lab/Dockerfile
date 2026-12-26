@@ -1,8 +1,9 @@
 FROM python:3.12-slim
 
+ARG RELEASE_VERSION=container
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    APP_VERSION=container
+    APP_VERSION=${RELEASE_VERSION}
 
 WORKDIR /app
 COPY requirements.txt .

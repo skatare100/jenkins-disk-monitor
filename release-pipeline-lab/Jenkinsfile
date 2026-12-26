@@ -66,7 +66,7 @@ pipeline {
         stage('Build container') {
             steps {
                 sh '''
-                    docker build -t ${IMAGE_NAME}:${RELEASE_VERSION}-${BUILD_NUMBER} release-pipeline-lab
+                    docker build --build-arg RELEASE_VERSION=${RELEASE_VERSION} -t ${IMAGE_NAME}:${RELEASE_VERSION}-${BUILD_NUMBER} release-pipeline-lab
                 '''
             }
         }
